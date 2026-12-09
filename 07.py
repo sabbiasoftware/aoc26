@@ -156,9 +156,10 @@ def calc(s) -> tuple[int, int]:
         return 2 * x2 - x1, 2 * y2 - y1
     return -1, -1
 
+coors: dict[str, tuple[int, int]] = {}
 
 def calc2(s) -> tuple[int, int]:
-    coors: dict[str, tuple[int, int]] = {}
+    global coors
 
     while s not in coors.keys():
         print(len(coors.keys()))
@@ -186,13 +187,50 @@ def calc2(s) -> tuple[int, int]:
                     coors[i.loc0] = (x, y)
     return coors[s]
 
+def scan_coors():
+    global coors
+
+    # Brutus forcus
+    for loc1 in coors.keys():
+        for loc2 in coors.keys():
+            if loc1 != loc2 and coors[loc1] == coors[loc2]:
+                print(f"coors[{loc1}] == coors[{loc2}] == {coors[loc1]}")
+
+def infer2():
+    global allins
+    global coors
+
+    # Brutus forcus
+    for loc1 in coors.keys():
+        for loc2 in coors.keys():
+            if loc1 != loc2 and coors[loc1] == coors[loc2]:
+                # found 2 locations with same coordinates
+                newallins: list[Ins] = []
+
+                for i in allins:
+                    if i.loc0 == loc1:
+                        newins = Ins(loc2, i.type, i.x, i.y, i.loc1, i.loc2)
+                        print(f"{loc1}={loc2}={coors[loc1]} extending {i} to {newins}")
+                        if newins not in allins:
+                            newallins.append(newins)
+                    elif i.loc0 == loc2:
+                        newins = Ins(loc1, i.type, i.x, i.y, i.loc1, i.loc2)
+                        print(f"{loc1}={loc2}={coors[loc1]} extending {i} to {newins}")
+                        if newins not in allins:
+                            newallins.append(newins)
+
+                allins.extend(newallins)
+
 
 load()
 # print_ref("N")
 # print_ref("BNBVKK")
 # scan()
 infer()
-print(ins_all("N"))
-# scan()
+scan_coors()
 print(calc2("SHOVEL"))
-# print(calc2("X"))
+infer2()
+infer()
+# print(ins_all("N"))
+# scan()
+print(calc2("X"))
