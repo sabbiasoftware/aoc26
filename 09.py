@@ -2,24 +2,28 @@ from functools import reduce
 from operator import mul
 
 # map, matrix of fields
-M : list[list[int]] = None
+M: list[list[int]] = []
+
 
 def parse_field(s: str) -> int:
-    m = { ".": 0, "#": 1, "@": 2, "S": 3 }
+    m = {".": 0, "#": 1, "@": 2, "S": 3}
     return m.get(s, -1)
+
 
 def format_field(f: int) -> str:
     m = " █@S+"
     return m[f] if f in range(len(m)) else "?"
-        
+
+
 def load():
     global M
 
     M = []
 
-    with open('09.txt', 'r') as f:
-        for l in f.read().splitlines():
-            M.append([parse_field(c) for c in l])
+    with open("09.txt", "r") as f:
+        for line in f.read().splitlines():
+            M.append([parse_field(c) for c in line])
+
 
 def print_map(paths: list[list[tuple[int, int]]]):
     global M
@@ -47,16 +51,18 @@ def search_robot(x0: int = 0, y0: int = 0) -> tuple[int, int]:
 
     return (-1, -1)
 
+
 # def step_robot(x: int, y: int, )
+
 
 def solve_robot(x: int, y: int) -> list[tuple[int, int]]:
     if M[y][x] != 2:
-        return
+        return []
 
-    paths: list[list[int, int]] = [ [ (x, y) ] ]
+    paths: list[list[tuple[int, int]]] = [[(x, y)]]
 
-    dx = [ 1, 0, -1, 0 ]
-    dy = [ 0, -1, 0, 1 ]
+    dx = [1, 0, -1, 0]
+    dy = [0, -1, 0, 1]
 
     while True:
         path = paths.pop()
@@ -73,8 +79,9 @@ def solve_robot(x: int, y: int) -> list[tuple[int, int]]:
                 newpath.append((x2, y2))
                 paths.append(newpath)
 
-def solve_all_robots() -> list[list[int, int]]:
-    paths: list[list[int, int]] = []
+
+def solve_all_robots() -> list[list[tuple[int, int]]]:
+    paths: list[list[tuple[int, int]]] = []
     x, y = search_robot()
     while x != -1 and y != -1:
         paths.append(solve_robot(x, y))
@@ -94,4 +101,3 @@ for path in paths:
 m = reduce(mul, sumlens.values(), 1)
 print(sumlens)
 print(m)
-
