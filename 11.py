@@ -190,6 +190,26 @@ def int_exec_rev(i: Interval, op: Operation) -> Interval | None:
     return int_sub(i, op.opernum) if op.oper == 0 else int_sub_from(i, op.opernum)
 
 
+def int_merge_all2(ints: dict[int, int]):
+    start1 = None
+    start2 = None
+    stop2 = None
+    while True:
+        for start, stop in ints.items():
+            if stop in ints.keys():
+                start1 = start
+                start2 = stop
+                stop2 = ints[start2]
+                break
+        if start1 is None or start2 is None or stop2 is None:
+            return
+        ints.pop(start2)
+        ints[start1] = stop2
+        start1 = None
+        start2 = None
+        stop2 = None
+
+
 merge_time_delta = timedelta()
 merge_count = 0
 merge_neighbor_count = 0
@@ -258,6 +278,10 @@ def num_count(ints: set[Interval]) -> int:
     return sum([i.stop - i.start for i in ints])
 
 
+def num_count2(ints: dict[int, int]) -> int:
+    return sum([stop - start for start, stop in ints.items()])
+
+
 def load(fn: str) -> list[Operation]:
     ops: list[Operation] = []
     with open(fn, "r") as f:
@@ -307,19 +331,21 @@ def find_all(acc: int, ops: list[Operation]) -> set[int]:
     return res
 
 
-def find_all2(acc: int, ops: list[Operation]) -> set[Interval]:
-    start = datetime.now()
-    ints: set[Interval] = set({int_from_num(acc)})
+def find_all2(acc: int, ops: list[Operation]) -> dict[int, int]:
+    start_time = datetime.now()
+    ints: dict[int, int] = {acc: acc + 1}
     for opi, op in enumerate(reversed(ops)):
         # print(f"Intervals merged {ints}")
         # print(f"Considering op {format_op(op)}")
-        newints: set[Interval] = set()
-        for i in ints:
+        newints: dict[int, int] = {}
+        for start, stop in ints.items():
+            i = Interval(start, stop)
             # without condition
             if op.cond == 0:
                 i1a = int_exec_rev(i, op)
                 if i1a is not None:
-                    newints.add(i1a)
+                    newints[i1a.start] = i1a.stop
+                    # newints.add(i1a)
                 # print(f"  Added (no cond) {i1a}")
                 continue
 
@@ -328,7 +354,8 @@ def find_all2(acc: int, ops: list[Operation]) -> set[Interval]:
             if i1a is not None:
                 i1b = int_intersect(i, i1a)
                 if i1b is not None:
-                    newints.add(i1b)
+                    newints[i1b.start] = i1b.stop
+                    # newints.add(i1b)
                     # print(f"  Added (cond false) {i1b}")
 
             # with condition, condition true
@@ -338,12 +365,14 @@ def find_all2(acc: int, ops: list[Operation]) -> set[Interval]:
                 if i2b is not None:
                     i2c = int_intersect(i2a, i2b)
                     if i2c is not None:
-                        newints.add(i2c)
+                        newints[i2c.start] = i2c.stop
+                        # newints.add(i2c)
                         # print(f"  Added (cond true) {i2c}")
         # print(f"Intervals before merge {newints}")
-        ints = int_merge_all(newints)
+        int_merge_all2(newints)
+        ints = newints
         print(
-            f"Found {num_count(ints)} numbers in {len(ints)} intervals after op {opi} in {datetime.now() - start}"
+            f"Found {num_count2(ints)} numbers in {len(ints)} intervals after op {opi} in {datetime.now() - start_time}"
         )
     return ints
 
@@ -354,7 +383,7 @@ ops = load("11.txt")
 # print(a)
 
 all = find_all2(2026, ops)
-print(f"Found {num_count(all)} numbers")
+print(f"Found {num_count2(all)} numbers")
 
 with open("11_out.txt", "w") as f:
     for i in sorted(list(all)):
