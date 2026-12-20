@@ -102,58 +102,10 @@ def opts_counts(opts: tuple[int, int, int, int]) -> tuple[int, int, int]:
     )
 
 
-def infer_field(
-    x: int, y: int, map: dict[int, tuple[int, int, int, int]]
-) -> tuple[int, int, int, int]:
-    cons_list = [-1] * 4
-    for d in range(4):
-        xd = x + dx[d]
-        yd = y + dy[d]
-        if xd < 0 or xd >= len(MM[y]) or yd < 0 or yd >= len(MM):
-            cons_list[d] = 0
-        else:
-            cons_list[d] = map[MM[yd][xd]][(d + 2) % 4]
-    cons_tup: tuple[int, int, int, int] = (
-        cons_list[0],
-        cons_list[1],
-        cons_list[2],
-        cons_list[3],
-    )
-    return cons_tup
-
-
 # fill empty fields where there are or can only be exactly 2 connections
 # return true if circle found with length at least max_circle_length
 # return false if shorter circle found
 def infer_map(M: list[list[int]], max_circle_length: int = 0) -> bool:
-    update = True
-    while update:
-        update = False
-        for y in range(len(M)):
-            for x in range(len(M[y])):
-                if M[y][x] == 0:
-                    # check existing connections in neighborhood
-                    does = infer_field(x, y, does_map)
-                    if sum(does) == 2:
-                        M[y][x] = conn_map[does]
-                        update = True
-                    else:
-                        can = infer_field(x, y, can_map)
-                        if sum(can) == 2:
-                            M[y][x] = conn_map[can]
-                            update = True
-                    if update and max_circle_length > 0:
-                        c = check_circle(M, x, y)
-                        if c > 0 and c < max_circle_length:
-                            # with the new field there is a circle shorter than needed
-                            return False
-    return True
-
-
-# fill empty fields where there are or can only be exactly 2 connections
-# return true if circle found with length at least max_circle_length
-# return false if shorter circle found
-def infer_map2(M: list[list[int]], max_circle_length: int = 0) -> bool:
     update = True
     while update:
         update = False
@@ -248,30 +200,24 @@ def get_first_to_try(M: list[list[int]]) -> tuple[int, int]:
                 opts = get_field_opts(M, x, y)
                 counts = opts_counts(opts)
                 if counts[0] == 1 and counts[1] == 1:
-                    print(f"({x}, {y}) -- opts: {opts}, counts: {counts}")
+                    # print(f"({x}, {y}) -- opts: {opts}, counts: {counts}")
                     return x, y
     return -1, -1
 
 
 def resolve_map(M: list[list[int]]) -> list[list[int]]:
     mcl = max_circle_length(M)
-    print("M:")
-    print_map(M)
     M0 = copy_map(M)
-    print("M0:")
-    print_map(M0)
-    infer_map2(M0, mcl)
-    print("M0 inferred:")
-    print_map(M0)
+    infer_map(M0)
     nodes: list[list[list[int]]] = [M0]
 
     while True:
-        print(f"{len(nodes)} nodes to consider, considering:")
+        # print(f"{len(nodes)} nodes to consider, considering:")
         if len(nodes) == 0:
             break
         M0 = nodes.pop()
-        print_map(M0)
-        input()
+        # print_map(M0)
+        # input()
         # search for empty field
         xe, ye = get_first_to_try(M0)
         if xe == -1 and ye == -1:
@@ -283,29 +229,38 @@ def resolve_map(M: list[list[int]]) -> list[list[int]]:
                 continue
         # could be optimized, get_first_to_try already calculated
         opt = get_field_opts(M0, xe, ye)
+        # print(f"Try at ({xe},{ye}), opts: {opt}")
 
-        print(opt)
         seq01 = iter(range(2))
         opt1 = tuple(o if o != 2 else next(seq01) for o in opt)
         assert len(opt1) == 4
         M1 = copy_map(M0)
         M1[ye][xe] = opt_map[opt1]
+        # print("Trial 1:")
+        # print_map(M1)
         if infer_map(M1, mcl):
+            # print("Trial 1 inferred:")
+            # print_map(M1)
             nodes.append(M1)
 
-        seq10 = iter(range(2))
+        seq10 = iter(range(1, -1, -1))
         opt2 = tuple(o if o != 2 else next(seq10) for o in opt)
         assert len(opt2) == 4
         M2 = copy_map(M0)
         M2[ye][xe] = opt_map[opt2]
+        # print("Trial 2:")
+        # print_map(M2)
         if infer_map(M2, mcl):
+            # print("Trial 2 inferred:")
+            # print_map(M2)
             nodes.append(M2)
     return []
 
 
-MM = load("09_test.txt")
+MM = load("09.txt")
 print_map(MM)
 # infer_map(MM, 98)
 # print_map(MM)
 resmap = resolve_map(MM)
-print(resmap)
+print_map(resmap)
+print(map_cost(resmap))
